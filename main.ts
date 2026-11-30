@@ -1,7 +1,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The entry: one line, written as a cat reviewing its human like a hotel.
+// Cat Hotel Review: one line, a cat reviewing its human like a hotel.
+//
+// Output contract: the grader mounts /output and runs this program
+// unprivileged (uid 65534), so the program must never remove the output
+// directory itself — removing a mount point fails with EPERM. It only
+// creates the directory if missing (mkdirSync, recursive) and then writes
+// entry.txt inside it. The entry text is validated first (length,
+// single line, no control characters) so a bad line fails loudly
+// instead of submitting a malformed entry.
 const ENTRY =
   "Five stars for the heated bed, one for the staff, who keeps sitting in it, eating my room service, and calling it 'working from home.'";
 
@@ -29,13 +37,18 @@ function validate(line: string): void {
   }
 }
 
-function main(): void {
-  validate(ENTRY);
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// Write the validated entry line into the output directory.
+function writeEntry(outDir: string, line: string): void {
   // Create the output directory if it is missing. Never delete it.
   mkdirSync(outDir, { recursive: true });
   const outFile = join(outDir, "entry.txt");
-  writeFileSync(outFile, ENTRY, "utf8");
+  writeFileSync(outFile, line, "utf8");
+}
+
+function main(): void {
+  validate(ENTRY);
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  writeEntry(outDir, ENTRY);
 }
 
 main();
